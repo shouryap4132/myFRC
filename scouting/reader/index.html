@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta name="theme-color" content="#080b0f" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Scout Read" />
+<link rel="manifest" href="manifest.json" />
+<title>QR Scout Reader</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;600;700&family=Share+Tech+Mono&family=Exo+2:wght@300;400;500;600&display=swap" rel="stylesheet" />
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#080b0f;--surface:#0d1118;--surface2:#141b26;--surface3:#1c2538;
+  --border:#232f45;--border-bright:#3a5480;
+  --accent:#ff6b35;--accent2:#00d4ff;--accent3:#39ff14;
+  --text:#e8edf5;--text-dim:#7a8ba8;--text-faint:#364255;
+  --danger:#ff3b5c;
+  --fd:'Rajdhani',sans-serif;--fm:'Share Tech Mono',monospace;--fb:'Exo 2',sans-serif;
+}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:var(--fb);font-size:16px;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+::-webkit-scrollbar{width:4px;height:4px}::-webkit-scrollbar-track{background:var(--bg)}::-webkit-scrollbar-thumb{background:var(--border-bright)}
+::selection{background:rgba(255,107,53,.2);color:var(--accent)}
+
+/* Toast */
+.toast{position:fixed;top:80px;left:50%;transform:translateX(-50%);z-index:1000;font-family:var(--fm);font-size:13px;padding:10px 20px;border-radius:4px;border:1px solid;white-space:nowrap;animation:tin .2s ease,tout .3s ease 2.5s forwards;max-width:90vw;text-align:center}
+.toast-ok{background:rgba(57,255,20,.1);border-color:var(--accent3);color:var(--accent3)}
+.toast-warn{background:rgba(255,107,53,.1);border-color:var(--accent);color:var(--accent)}
+.toast-err{background:rgba(255,59,92,.1);border-color:var(--danger);color:var(--danger)}
+@keyframes tin{from{opacity:0;transform:translateX(-50%) translateY(-8px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
+@keyframes tout{to{opacity:0;transform:translateX(-50%) translateY(-8px)}}
+
+header{position:sticky;top:0;z-index:100;background:rgba(8,11,15,.95);backdrop-filter:blur(12px);border-bottom:1px solid var(--border)}
+.hi{max-width:800px;margin:0 auto;padding:12px 16px;display:flex;align-items:center;gap:12px}
+.hbadge{font-family:var(--fm);font-size:11px;color:var(--bg);background:var(--accent);padding:4px 8px;border-radius:3px;letter-spacing:1px;font-weight:700}
+.htitle{flex:1}
+.htitle h1{font-family:var(--fd);font-size:22px;font-weight:700;letter-spacing:1px;line-height:1}
+.htitle span{font-family:var(--fm);font-size:10px;color:var(--text-dim);letter-spacing:1.5px}
+.hcount{display:flex;flex-direction:column;align-items:flex-end}
+.cnum{font-family:var(--fm);font-size:22px;color:var(--accent);line-height:1}
+.clbl{font-family:var(--fm);font-size:9px;color:var(--text-faint);letter-spacing:1px}
+.tabs{display:flex;border-top:1px solid var(--border);max-width:800px;margin:0 auto;width:100%}
+.tab{flex:1;padding:10px;font-family:var(--fm);font-size:12px;letter-spacing:1.5px;color:var(--text-dim);background:transparent;border:none;cursor:pointer;transition:all .15s;position:relative;display:flex;align-items:center;justify-content:center;gap:6px}
+.tab.on{color:var(--accent);background:rgba(255,107,53,.05)}
+.tab.on::after{content:'';position:absolute;bottom:0;left:20%;right:20%;height:2px;background:var(--accent)}
+.tbadge{font-family:var(--fm);font-size:10px;padding:1px 6px;background:var(--accent);color:var(--bg);border-radius:10px}
+
+main{flex:1;max-width:800px;width:100%;margin:0 auto;padding:16px;position:relative}
+.tc{display:flex;flex-direction:column;gap:16px}
+
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:20px;position:relative;overflow:hidden}
+.panel::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(255,107,53,.4),transparent)}
+.plabel{font-family:var(--fm);font-size:10px;letter-spacing:2px;color:var(--accent);margin-bottom:16px;display:flex;align-items:center;gap:8px}
+.plabel::before{content:'';display:inline-block;width:16px;height:1px;background:var(--accent)}
+
+/* Scanner */
+.sv{position:relative;width:100%;aspect-ratio:1;max-width:360px;margin:0 auto;border-radius:8px;overflow:hidden;background:#000;border:1px solid var(--border)}
+#qrr{width:100% !important;height:100% !important}
+#qrr video{width:100% !important;height:100% !important;object-fit:cover !important}
+#qrr img{display:none !important}
+.soverlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(8,11,15,.92);z-index:10}
+.sstart{display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center;padding:20px}
+.sicon{font-size:48px;color:var(--accent);animation:ipulse 2s infinite}
+@keyframes ipulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.6;transform:scale(.95)}}
+.sstart p{font-family:var(--fm);font-size:12px;color:var(--text-dim)}
+.serr{display:flex;flex-direction:column;align-items:center;gap:12px;padding:20px;text-align:center}
+.serr-icon{font-size:32px;color:var(--danger)}
+.serr p{font-family:var(--fm);font-size:11px;color:var(--text-dim);max-width:200px}
+.sau{position:absolute;inset:0;pointer-events:none;z-index:5;display:flex;align-items:center;justify-content:center}
+.sframe{position:relative;width:200px;height:200px}
+.sc{position:absolute;width:24px;height:24px}
+.sc.tl{top:0;left:0;border-top:3px solid var(--accent);border-left:3px solid var(--accent)}
+.sc.tr{top:0;right:0;border-top:3px solid var(--accent);border-right:3px solid var(--accent)}
+.sc.bl{bottom:0;left:0;border-bottom:3px solid var(--accent);border-left:3px solid var(--accent)}
+.sc.br{bottom:0;right:0;border-bottom:3px solid var(--accent);border-right:3px solid var(--accent)}
+.sline{position:absolute;left:4px;right:4px;height:2px;background:linear-gradient(90deg,transparent,var(--accent),transparent);animation:sline 2s linear infinite;box-shadow:0 0 8px var(--accent)}
+@keyframes sline{0%{top:4px}100%{top:calc(100% - 6px)}}
+.slabel{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);font-family:var(--fm);font-size:10px;letter-spacing:2px;color:var(--accent);white-space:nowrap;animation:blink 1s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+
+/* Stats */
+.sbar{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.si{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:12px;display:flex;flex-direction:column;gap:4px;position:relative;overflow:hidden}
+.si::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(255,107,53,.3),transparent)}
+.sv2{font-family:var(--fm);font-size:20px;color:var(--accent);line-height:1}
+.su{font-size:11px;color:var(--text-dim);margin-left:2px}
+.sl{font-family:var(--fm);font-size:9px;letter-spacing:1px;color:var(--text-faint)}
+
+/* Recent */
+.rl{display:flex;flex-direction:column;gap:8px}
+.ri{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:var(--surface2);border:1px solid var(--border);border-radius:4px}
+.rleft{display:flex;gap:10px;align-items:center}
+.rm{font-family:var(--fm);font-size:13px;color:var(--accent)}
+.rt{font-family:var(--fm);font-size:13px;color:var(--accent2)}
+.rsc{display:flex;gap:10px;font-family:var(--fm);font-size:11px;color:var(--text-dim)}
+.rsc strong{color:var(--text)}
+.etxt{color:var(--accent3);font-size:10px}
+
+/* Table */
+.ttb{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.ttb .plabel{margin-bottom:0}
+.tacts{display:flex;gap:8px}
+.frow{position:relative;margin-bottom:14px}
+.fin{background:var(--surface2);border:1px solid var(--border);border-radius:4px;color:var(--text);font-family:var(--fm);font-size:13px;padding:8px 36px 8px 12px;width:100%;-webkit-appearance:none}
+.fin:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 2px rgba(255,107,53,.1)}
+.fclr{position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--text-dim);font-size:18px;cursor:pointer;padding:0;line-height:1}
+.tcon{overflow-x:auto;margin:0 -4px}
+table{width:100%;border-collapse:collapse;font-family:var(--fm);font-size:12px}
+th{text-align:left;padding:8px 8px;font-size:9px;letter-spacing:1px;color:var(--text-faint);border-bottom:1px solid var(--border);white-space:nowrap;cursor:default}
+th.s{cursor:pointer}
+th.s:hover{color:var(--text-dim)}
+th.sorted{color:var(--accent)}
+.sar{color:var(--accent)}
+tr.dr{border-bottom:1px solid rgba(35,47,69,.5);transition:background .1s;animation:rowin .2s ease both}
+@keyframes rowin{from{opacity:0}to{opacity:1}}
+tr.dr:hover{background:rgba(255,107,53,.04)}
+td{padding:7px 8px;color:var(--text-dim);white-space:nowrap}
+td.mn{font-family:var(--fm);color:var(--text)}
+td.ac{color:var(--accent)}
+td.a2{color:var(--accent2);font-weight:bold}
+td.t2{color:var(--accent2) !important}
+.eb{font-size:10px;font-family:var(--fm);text-transform:uppercase;letter-spacing:.5px}
+.fb{color:var(--danger)}
+.nc{max-width:100px;overflow:hidden;text-overflow:ellipsis;font-size:11px;color:var(--text-faint)}
+.del{background:none;border:none;color:var(--text-faint);font-size:18px;cursor:pointer;padding:0 4px;line-height:1;transition:color .1s}
+.del:hover{color:var(--danger)}
+
+/* Buttons */
+.btn{font-family:var(--fd);font-size:13px;font-weight:600;letter-spacing:1px;padding:10px 18px;border-radius:4px;border:1px solid transparent;cursor:pointer;transition:all .15s;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.bsm{padding:6px 12px;font-size:11px}
+.bp{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+.bp:hover{background:#ff8555;box-shadow:0 0 16px rgba(255,107,53,.3)}
+.bp:disabled{opacity:.5;cursor:not-allowed}
+.bg{background:transparent;color:var(--text-dim);border-color:var(--border)}
+.bg:hover{border-color:var(--border-bright);color:var(--text)}
+.bd{background:transparent;color:var(--danger);border-color:rgba(255,59,92,.3)}
+.bd:hover{background:rgba(255,59,92,.1)}
+.bstop{width:100%;max-width:360px;margin:4px auto 0;display:flex}
+
+.es{text-align:center;padding:24px 16px;font-family:var(--fm);font-size:12px;color:var(--text-faint);line-height:1.8}
+.es.ctr{display:flex;flex-direction:column;align-items:center;gap:16px;padding:40px 20px}
+.eic{font-size:40px;color:var(--text-faint);line-height:1}
+.hidden{display:none !important}
+@media(max-width:400px){.sv2{font-size:16px}table{font-size:11px}td,th{padding:5px 5px}}
+</style>
+</head>
+<body>
+<div id="toast-area"></div>
+
+<header>
+  <div class="hi">
+    <div class="hbadge">READ</div>
+    <div class="htitle"><h1>QR Scout</h1><span>DATA AGGREGATOR</span></div>
+    <div class="hcount"><span class="cnum" id="cnt">0</span><span class="clbl">entries</span></div>
+  </div>
+  <div class="tabs">
+    <button class="tab on" id="tab-scan" onclick="showTab('scan')">⬡ SCANNER</button>
+    <button class="tab" id="tab-data" onclick="showTab('data')">≡ DATA <span class="tbadge hidden" id="tbadge">0</span></button>
+  </div>
+</header>
+
+<main>
+  <!-- Scanner Tab -->
+  <div id="view-scan" class="tc">
+    <section class="panel">
+      <div class="plabel">QR CODE SCANNER</div>
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <div class="sv">
+          <div id="qrr"></div>
+          <div class="soverlay" id="soverlay">
+            <div class="sstart" id="sstart">
+              <div class="sicon">⬡</div>
+              <p>Camera ready to scan</p>
+              <button class="btn bp" id="startbtn" onclick="startScanner()">▶ START SCANNER</button>
+            </div>
+            <div class="serr hidden" id="serr">
+              <div class="serr-icon">⚠</div>
+              <p id="serrmsg">Camera access denied</p>
+              <button class="btn bp" onclick="startScanner()">RETRY</button>
+            </div>
+          </div>
+          <div class="sau hidden" id="sau">
+            <div class="sframe">
+              <div class="sc tl"></div><div class="sc tr"></div>
+              <div class="sc bl"></div><div class="sc br"></div>
+              <div class="sline"></div>
+            </div>
+            <div class="slabel">SCANNING...</div>
+          </div>
+        </div>
+        <button class="btn bg bstop hidden" id="stopbtn" onclick="stopScanner()">■ STOP SCANNER</button>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="plabel">RECENT SCANS</div>
+      <div id="recent-list">
+        <div class="es">No scans yet. Start scanner and point<br/>at a Scout Generator QR code.</div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Data Tab -->
+  <div id="view-data" class="tc hidden">
+    <div id="stats-bar" class="hidden"></div>
+
+    <section class="panel">
+      <div class="ttb">
+        <div class="plabel">SCOUTING DATABASE</div>
+        <div class="tacts" id="tacts"></div>
+      </div>
+      <div class="frow hidden" id="frow">
+        <input class="fin" id="filter" type="text" placeholder="Filter by match, team, notes..." oninput="renderTable()" />
+        <button class="fclr hidden" id="fclrbtn" onclick="clearFilter()">×</button>
+      </div>
+      <div id="table-area">
+        <div class="es ctr">
+          <div class="eic">⬡</div>
+          <p>No data yet.<br/>Switch to Scanner tab to begin.</p>
+          <button class="btn bp" onclick="showTab('scan')">▶ GO TO SCANNER</button>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<script>
+// ---- State ----
+let entries = [];
+let scanner = null;
+let scanning = false;
+let sortKey = 'match', sortDir = 'asc';
+
+const EGCOLORS = {none:'#364255',park:'#7a8ba8',low_climb:'#ff6b35',high_climb:'#00d4ff',harmony:'#39ff14'};
+
+function load() {
+  try { entries = JSON.parse(localStorage.getItem('scout_entries') || '[]'); } catch { entries = []; }
+}
+function save() { localStorage.setItem('scout_entries', JSON.stringify(entries)); }
+
+// ---- Toast ----
+function toast(msg, type='ok') {
+  const el = document.createElement('div');
+  el.className = `toast toast-${type}`;
+  el.textContent = msg;
+  document.getElementById('toast-area').appendChild(el);
+  setTimeout(() => el.remove(), 3000);
+}
+
+// ---- Tabs ----
+function showTab(t) {
+  document.getElementById('view-scan').classList.toggle('hidden', t !== 'scan');
+  document.getElementById('view-data').classList.toggle('hidden', t !== 'data');
+  document.getElementById('tab-scan').classList.toggle('on', t === 'scan');
+  document.getElementById('tab-data').classList.toggle('on', t === 'data');
+  if (t === 'data') { renderStats(); renderTable(); }
+}
+
+// ---- Scanner ----
+function startScanner() {
+  const btn = document.getElementById('startbtn');
+  btn.textContent = 'STARTING...';
+  btn.disabled = true;
+  document.getElementById('serr').classList.add('hidden');
+  document.getElementById('sstart').classList.remove('hidden');
+
+  scanner = new Html5Qrcode('qrr');
+  scanner.start(
+    { facingMode: 'environment' },
+    { fps: 10, qrbox: { width: 220, height: 220 }, aspectRatio: 1.0 },
+    onScan,
+    () => {}
+  ).then(() => {
+    scanning = true;
+    document.getElementById('soverlay').classList.add('hidden');
+    document.getElementById('sau').classList.remove('hidden');
+    document.getElementById('stopbtn').classList.remove('hidden');
+    btn.textContent = '▶ START SCANNER';
+    btn.disabled = false;
+  }).catch(err => {
+    scanning = false;
+    scanner = null;
+    btn.textContent = '▶ START SCANNER';
+    btn.disabled = false;
+    document.getElementById('sstart').classList.add('hidden');
+    document.getElementById('serr').classList.remove('hidden');
+    document.getElementById('serrmsg').textContent = 'Camera access denied. Please allow camera permissions.';
+  });
+}
+
+function stopScanner() {
+  if (scanner && scanning) {
+    scanner.stop().then(() => {
+      scanner.clear();
+      scanner = null;
+      scanning = false;
+      document.getElementById('soverlay').classList.remove('hidden');
+      document.getElementById('sstart').classList.remove('hidden');
+      document.getElementById('serr').classList.add('hidden');
+      document.getElementById('sau').classList.add('hidden');
+      document.getElementById('stopbtn').classList.add('hidden');
+    }).catch(() => {});
+  }
+}
+
+function onScan(text) {
+  try {
+    const parsed = JSON.parse(text);
+
+    // Batched format: { b: batchNum, t: totalBatches, d: [ ...matches ] }
+    if (parsed.d && Array.isArray(parsed.d)) {
+      let added = 0, dupes = 0;
+      for (const data of parsed.d) {
+        if (!data.match || !data.team) continue;
+        if (entries.some(e => e.match === data.match && e.team === data.team)) { dupes++; continue; }
+        entries.push(data);
+        added++;
+      }
+      save();
+      updateCount();
+      renderRecent();
+      const bLabel = parsed.t > 1 ? ` (QR ${parsed.b}/${parsed.t})` : '';
+      if (added > 0 && dupes === 0) toast(`✓ Added ${added} match${added>1?'es':''}${bLabel}`, 'ok');
+      else if (added > 0) toast(`✓ Added ${added} · skipped ${dupes} dupes${bLabel}`, 'warn');
+      else toast(`All ${dupes} entries already scanned`, 'warn');
+      return;
+    }
+
+    // Legacy single-match format: { match, team, ... }
+    if (!parsed.match || !parsed.team) throw new Error('invalid');
+    if (entries.some(e => e.match === parsed.match && e.team === parsed.team)) {
+      toast(`Duplicate: Match ${parsed.match} Team ${parsed.team}`, 'warn'); return;
+    }
+    entries.push(parsed);
+    save();
+    updateCount();
+    renderRecent();
+    toast(`✓ Added: Match ${parsed.match} · Team ${parsed.team}`, 'ok');
+  } catch {
+    toast('Invalid QR code data', 'err');
+  }
+}
+
+function updateCount() {
+  document.getElementById('cnt').textContent = entries.length;
+  const tb = document.getElementById('tbadge');
+  if (entries.length > 0) { tb.textContent = entries.length; tb.classList.remove('hidden'); }
+  else tb.classList.add('hidden');
+}
+
+// ---- Recent ----
+function renderRecent() {
+  const el = document.getElementById('recent-list');
+  if (entries.length === 0) {
+    el.innerHTML = '<div class="es">No scans yet. Start scanner and point<br/>at a Scout Generator QR code.</div>';
+    return;
+  }
+  const recent = [...entries].reverse().slice(0, 5);
+  el.innerHTML = '<div class="rl">' + recent.map(e => `
+    <div class="ri">
+      <div class="rleft"><span class="rm">M${e.match}</span><span class="rt">T${e.team}</span></div>
+      <div class="rsc">
+        <span>AUTO <strong>${e.auto}</strong></span>
+        <span>TEL <strong>${e.teleop}</strong></span>
+        <span class="etxt">${(e.endgame||'none').replace('_',' ')}</span>
+      </div>
+    </div>`).join('') + '</div>';
+}
+
+// ---- Stats ----
+function renderStats() {
+  const el = document.getElementById('stats-bar');
+  if (entries.length === 0) { el.classList.add('hidden'); return; }
+  el.classList.remove('hidden');
+  const avg = (fn) => entries.reduce((s,e) => s + (fn(e)||0), 0) / entries.length;
+  const teamCounts = {};
+  entries.forEach(e => { teamCounts[e.team] = (teamCounts[e.team]||0)+1; });
+  const topEntry = Object.entries(teamCounts).sort((a,b)=>b[1]-a[1])[0];
+  const stats = [
+    {l:'ENTRIES',v:entries.length,u:''},
+    {l:'TEAMS',v:Object.keys(teamCounts).length,u:''},
+    {l:'AVG TELEOP',v:avg(e=>e.teleop).toFixed(1),u:'pts'},
+    {l:'AVG AUTO',v:avg(e=>e.auto).toFixed(1),u:'pts'},
+    {l:'AVG CYCLE',v:avg(e=>e.cycleTime).toFixed(1),u:'s'},
+    {l:'TOP TEAM',v:topEntry?topEntry[0]:'-',u:topEntry?topEntry[1]+'x':''},
+  ];
+  el.innerHTML = stats.map(s => `
+    <div class="si">
+      <span class="sv2">${s.v}<span class="su">${s.u}</span></span>
+      <span class="sl">${s.l}</span>
+    </div>`).join('');
+}
+
+// ---- Table ----
+function getSorted() {
+  const q = (document.getElementById('filter')?.value||'').toLowerCase();
+  return [...entries]
+    .filter(e => !q || String(e.match).includes(q) || String(e.team).includes(q) || (e.notes||'').toLowerCase().includes(q))
+    .sort((a,b) => {
+      const av=a[sortKey],bv=b[sortKey];
+      if(av<bv) return sortDir==='asc'?-1:1;
+      if(av>bv) return sortDir==='asc'?1:-1;
+      return 0;
+    });
+}
+
+function renderTable() {
+  const ta = document.getElementById('table-area');
+  const tacts = document.getElementById('tacts');
+  const frow = document.getElementById('frow');
+  const filter = document.getElementById('filter')?.value||'';
+  const fclr = document.getElementById('fclrbtn');
+  if(fclr) fclr.classList.toggle('hidden', !filter);
+
+  if (entries.length === 0) {
+    ta.innerHTML = '<div class="es ctr"><div class="eic">⬡</div><p>No data yet.<br/>Switch to Scanner tab to begin.</p><button class="btn bp" onclick="showTab(\'scan\')">▶ GO TO SCANNER</button></div>';
+    tacts.innerHTML = '';
+    frow.classList.add('hidden');
+    return;
+  }
+
+  frow.classList.remove('hidden');
+  tacts.innerHTML = `<button class="btn bg bsm" onclick="exportCSV()">↓ CSV</button><button class="btn bd bsm" onclick="clearAll()">✕ CLEAR</button>`;
+
+  const rows = getSorted();
+  if (rows.length === 0) {
+    ta.innerHTML = `<div class="es">No results for "${filter}"</div>`;
+    return;
+  }
+
+  const cols = [
+    {k:'match',l:'MATCH',s:true},{k:'team',l:'TEAM',s:true},
+    {k:'auto',l:'AUTO',s:true},{k:'teleop',l:'TELEOP',s:true},
+    {k:'endgame',l:'ENDGAME',s:false},{k:'cycles',l:'CYCLES',s:true},
+    {k:'cycleTime',l:'CYC TIME',s:true},{k:'fouls',l:'FOULS',s:true},{k:'notes',l:'NOTES',s:false}
+  ];
+
+  const th = cols.map(c => {
+    const cls = c.s ? `s${sortKey===c.k?' sorted':''}` : '';
+    const arr = sortKey===c.k ? `<span class="sar">${sortDir==='asc'?' ↑':' ↓'}</span>` : '';
+    const click = c.s ? `onclick="setSort('${c.k}')"` : '';
+    return `<th class="${cls}" ${click}>${c.l}${arr}</th>`;
+  }).join('') + '<th>DEL</th>';
+
+  const trs = rows.map(e => {
+    const ecol = EGCOLORS[e.endgame]||'#7a8ba8';
+    return `<tr class="dr">
+      <td class="mn ac">${e.match}</td>
+      <td class="mn t2">${e.team}</td>
+      <td class="mn">${e.auto}</td>
+      <td class="mn a2">${e.teleop}</td>
+      <td><span class="eb" style="color:${ecol}">${(e.endgame||'none').replace('_',' ')}</span></td>
+      <td class="mn">${e.cycles}</td>
+      <td class="mn">${(e.cycleTime||0).toFixed(1)}s</td>
+      <td class="mn">${e.fouls>0?`<span class="fb">${e.fouls}</span>`:'0'}</td>
+      <td class="nc">${e.notes||'—'}</td>
+      <td><button class="del" onclick="deleteEntry(${e.match},${e.team})">×</button></td>
+    </tr>`;
+  }).join('');
+
+  ta.innerHTML = `<div class="tcon"><table><thead><tr>${th}</tr></thead><tbody>${trs}</tbody></table></div>`;
+}
+
+function setSort(k) {
+  if (sortKey === k) sortDir = sortDir==='asc'?'desc':'asc';
+  else { sortKey=k; sortDir='asc'; }
+  renderTable();
+}
+
+function clearFilter() {
+  document.getElementById('filter').value = '';
+  document.getElementById('fclrbtn').classList.add('hidden');
+  renderTable();
+}
+
+function deleteEntry(match, team) {
+  entries = entries.filter(e => !(e.match===match && e.team===team));
+  save(); updateCount(); renderRecent(); renderStats(); renderTable();
+  toast(`Deleted M${match} T${team}`, 'warn');
+}
+
+function clearAll() {
+  if (!confirm('Clear all scouting data?')) return;
+  entries = []; save(); updateCount(); renderRecent(); renderStats(); renderTable();
+  toast('All data cleared', 'warn');
+}
+
+function exportCSV() {
+  const hdr = ['Match','Team','Auto','Teleop','Endgame','Cycles','CycleTime','Fouls','Notes'];
+  const rows = entries.map(e => [e.match,e.team,e.auto,e.teleop,e.endgame,e.cycles,e.cycleTime,e.fouls,`"${(e.notes||'').replace(/"/g,'""')}"`]);
+  const csv = [hdr,...rows].map(r=>r.join(',')).join('\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+  a.download = `scout_${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+}
+
+// ---- Init ----
+load();
+updateCount();
+renderRecent();
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,950 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>FRC Scouting – Hopper, Drivers, Ratings</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    :root {
+      --bg: #050607;
+      --panel: rgba(15, 18, 16, 0.9);
+      --border: rgba(80, 130, 90, 0.8);
+      --accent: #39ff14;
+      --accent-soft: rgba(57, 255, 20, 0.08);
+      --text-main: #f7fff7;
+      --text-muted: #9aa89a;
+      --danger: #ff4b6b;
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at 0 0, rgba(57, 255, 20, 0.12), transparent 55%),
+        radial-gradient(circle at 100% 100%, rgba(57, 255, 20, 0.12), transparent 55%),
+        #020304;
+      color: var(--text-main);
+      min-height: 100vh;
+    }
+
+    header {
+      padding: 0.9rem 1.2rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem 1.2rem;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: rgba(5, 6, 7, 0.95);
+      border-bottom: 1px solid rgba(70, 110, 80, 0.8);
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 1.2rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+
+    header span {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    .header-right {
+      margin-left: auto;
+      display: flex;
+      gap: 0.4rem;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .header-pill {
+      padding: 0.18rem 0.55rem;
+      border-radius: 999px;
+      border: 1px solid rgba(95, 140, 100, 0.9);
+      background: rgba(10, 14, 11, 0.95);
+    }
+
+    main {
+      max-width: 1050px;
+      margin: 0 auto;
+      padding: 1rem 0.9rem 2rem;
+    }
+
+    h2 {
+      margin: 0;
+      font-size: 1rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .section {
+      margin-bottom: 1.2rem;
+    }
+
+    .card {
+      background: var(--panel);
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      box-shadow: 0 10px 20px rgba(0, 0, 0, 0.7);
+      padding: 0.8rem 0.9rem 0.9rem;
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 0.6rem;
+    }
+
+    .small {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    form {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 0.7rem 0.9rem;
+      align-items: flex-start;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+    }
+
+    label {
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+    }
+
+    input[type="text"],
+    input[type="number"],
+    select,
+    textarea {
+      border-radius: 8px;
+      border: 1px solid rgba(80, 120, 85, 0.9);
+      padding: 0.4rem 0.55rem;
+      background: #050806;
+      color: var(--text-main);
+      font-size: 0.9rem;
+      outline: none;
+    }
+
+    textarea {
+      min-height: 60px;
+      resize: vertical;
+    }
+
+    input::placeholder,
+    textarea::placeholder {
+      color: rgba(170, 180, 170, 0.8);
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+      border-color: var(--accent);
+    }
+
+    .full-width {
+      grid-column: 1 / -1;
+    }
+
+    .buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-top: 0.6rem;
+    }
+
+    button {
+      border-radius: 999px;
+      border: 0;
+      padding: 0.4rem 0.85rem;
+      font-size: 0.85rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #020602;
+    }
+
+    .btn-secondary {
+      background: #101410;
+      color: var(--text-main);
+      border: 1px solid rgba(90, 130, 95, 0.9);
+    }
+
+    .btn-danger {
+      background: var(--danger);
+      color: #fff;
+    }
+
+    .toggle-extra {
+      font-size: 0.8rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .toggle-extra input {
+      width: auto;
+      margin: 0;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8rem;
+      margin-top: 0.6rem;
+      border-radius: 10px;
+      overflow: hidden;
+      background: #050806;
+    }
+
+    th,
+    td {
+      padding: 0.4rem 0.5rem;
+      border-bottom: 1px solid rgba(50, 70, 55, 0.9);
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background: #080c08;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      font-size: 0.72rem;
+    }
+
+    tbody tr:nth-child(odd) {
+      background: #050807;
+    }
+
+    tbody tr:nth-child(even) {
+      background: #080b09;
+    }
+
+    tbody tr:hover {
+      background: #0b100c;
+    }
+
+    .rating-pill {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 0.2rem;
+      padding: 0.08rem 0.45rem;
+      border-radius: 999px;
+      border: 1px solid rgba(100, 145, 105, 0.9);
+      background: #050806;
+      color: var(--accent);
+      font-size: 0.76rem;
+    }
+
+    .rating-pill span {
+      font-size: 0.68rem;
+      color: var(--text-muted);
+    }
+
+    .extra-col {
+      display: table-cell;
+    }
+
+    .extra-hidden .extra-col {
+      display: none;
+    }
+
+    @media (max-width: 780px) {
+      table {
+        display: block;
+        overflow-x: auto;
+      }
+      header {
+        align-items: flex-start;
+      }
+      .header-right {
+        margin-left: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>FRC Scouting</h1>
+    <span>Hopper usage · drivers · simple rating</span>
+    <div class="header-right">
+      <div class="header-pill" id="teamCount">Teams: 0</div>
+    </div>
+  </header>
+
+  <main>
+    <!-- PIT SCOUTING -->
+    <section class="section">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>Pit scouting</h2>
+            <div class="small">
+              Record claimed hopper size and basic robot info. Ratings start at 1500 for each new team. [web:16]
+            </div>
+          </div>
+        </div>
+
+        <form id="pitForm">
+          <div class="form-group">
+            <label for="pitTeam">Team #</label>
+            <input type="number" id="pitTeam" required placeholder="####" />
+          </div>
+          <div class="form-group">
+            <label for="pitEvent">Event / district</label>
+            <input type="text" id="pitEvent" placeholder="e.g. San Diego" />
+          </div>
+          <div class="form-group">
+            <label for="pitMaxBalls">Max balls in hopper (claimed)</label>
+            <input type="number" id="pitMaxBalls" min="0" required />
+          </div>
+          <div class="form-group">
+            <label for="pitDrivetrain">Drivetrain</label>
+            <input type="text" id="pitDrivetrain" placeholder="swerve, tank, etc." />
+          </div>
+          <div class="form-group full-width">
+            <label for="pitNotes">Pit notes</label>
+            <textarea id="pitNotes" placeholder="Autos, climb, mechanisms, etc."></textarea>
+          </div>
+          <div class="full-width buttons">
+            <button type="button" class="btn-primary" onclick="addPitRow()">Add pit entry</button>
+          </div>
+        </form>
+
+        <table id="pitTable">
+          <thead>
+            <tr>
+              <th>Team</th>
+              <th>Event</th>
+              <th>Max balls</th>
+              <th>Drivetrain</th>
+              <th>Pit notes</th>
+              <th>Rating</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- MATCH SCOUTING -->
+    <section class="section">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>Match scouting</h2>
+            <div class="small">
+              Keep scouter and event sticky; log hopper fills and drivers, rating updates from performance. [web:21][web:26]
+            </div>
+          </div>
+          <label class="toggle-extra">
+            <input type="checkbox" id="toggleExtra" checked />
+            Show extra columns
+          </label>
+        </div>
+
+        <form id="matchForm">
+          <div class="form-group">
+            <label for="matchScouter">Scouter</label>
+            <input type="text" id="matchScouter" placeholder="Your name" />
+          </div>
+          <div class="form-group">
+            <label for="matchEvent">Event / district</label>
+            <input type="text" id="matchEvent" placeholder="e.g. San Diego" />
+          </div>
+          <div class="form-group">
+            <label for="matchNumber">Match #</label>
+            <input type="number" id="matchNumber" min="1" required />
+          </div>
+          <div class="form-group">
+            <label for="matchAlliance">Alliance / pos</label>
+            <select id="matchAlliance">
+              <option value="">Select</option>
+              <option>Red 1</option>
+              <option>Red 2</option>
+              <option>Red 3</option>
+              <option>Blue 1</option>
+              <option>Blue 2</option>
+              <option>Blue 3</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="matchTeam">Team #</label>
+            <input type="number" id="matchTeam" min="1" required />
+          </div>
+          <div class="form-group">
+            <label for="hopperCapacity">Hopper capacity (balls)</label>
+            <input type="number" id="hopperCapacity" min="0" placeholder="If known" />
+          </div>
+          <div class="form-group full-width">
+            <label for="hopperPercents">
+              Hopper unload % list (comma or space separated)
+            </label>
+            <input
+              type="text"
+              id="hopperPercents"
+              placeholder="e.g. 80 60 100 for 3 unloads"
+            />
+          </div>
+          <div class="form-group">
+            <label for="driverSpeed">Driver quickness</label>
+            <select id="driverSpeed">
+              <option value="">–</option>
+              <option>1 - Very slow</option>
+              <option>2 - Below avg</option>
+              <option>3 - Average</option>
+              <option>4 - Fast</option>
+              <option>5 - Very fast</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="driverAwareness">Field awareness</label>
+            <select id="driverAwareness">
+              <option value="">–</option>
+              <option>1 - Poor</option>
+              <option>2 - Below avg</option>
+              <option>3 - Average</option>
+              <option>4 - Good</option>
+              <option>5 - Excellent</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="driverClean">Cleanliness</label>
+            <select id="driverClean">
+              <option value="">–</option>
+              <option>1 - Many fouls</option>
+              <option>2 - Some issues</option>
+              <option>3 - Mostly clean</option>
+              <option>4 - Very clean</option>
+              <option>5 - Extremely clean</option>
+            </select>
+          </div>
+          <div class="form-group full-width">
+            <label for="teamBehavior">Team behavior</label>
+            <textarea
+              id="teamBehavior"
+              placeholder="Strategy, cooperation, defense, communication"
+            ></textarea>
+          </div>
+          <div class="form-group full-width">
+            <label for="matchNotes">Match notes</label>
+            <textarea
+              id="matchNotes"
+              placeholder="Anything else about this robot this match"
+            ></textarea>
+          </div>
+          <div class="full-width buttons">
+            <button type="button" class="btn-primary" onclick="addMatchRow()">
+              Add match entry
+            </button>
+          </div>
+        </form>
+
+        <table id="matchTable">
+          <thead>
+            <tr>
+              <th>Match</th>
+              <th>Team</th>
+              <th>Rating</th>
+              <th>Avg %</th>
+              <th>Total balls</th>
+              <th class="extra-col">Scouter</th>
+              <th class="extra-col">Event</th>
+              <th class="extra-col">Alliance</th>
+              <th class="extra-col">Cap</th>
+              <th class="extra-col">% list</th>
+              <th class="extra-col">Speed</th>
+              <th class="extra-col">Awareness</th>
+              <th class="extra-col">Clean</th>
+              <th class="extra-col">Behavior</th>
+              <th class="extra-col">Notes</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+
+        <div class="small" style="margin-top:0.4rem;">
+          Extra columns can be hidden with the toggle to keep the table simple during matches. [web:21]
+        </div>
+      </div>
+    </section>
+
+    <!-- EXPORT / DATA -->
+    <section class="section">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>Data & export</h2>
+            <div class="small">
+              Data and ratings are stored on this device (localStorage) and can be exported as CSV. [web:26]
+            </div>
+          </div>
+        </div>
+
+        <div class="buttons">
+          <button type="button" class="btn-secondary" onclick="exportPitCsv()">
+            Export pit CSV
+          </button>
+          <button type="button" class="btn-secondary" onclick="exportMatchCsv()">
+            Export match CSV
+          </button>
+          <button type="button" class="btn-danger" onclick="clearAllData()">
+            Clear all data
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const pitKey = "frc_scout_pit_v3";
+    const matchKey = "frc_scout_match_v3";
+    const ratingKey = "frc_scout_ratings_v3";
+    const stickyKey = "frc_scout_sticky_v1";
+
+    const baseRating = 1500;
+    const kFactor = 24;
+
+    function loadRatings() {
+      return JSON.parse(localStorage.getItem(ratingKey) || "{}");
+    }
+
+    function saveRatings(ratings) {
+      localStorage.setItem(ratingKey, JSON.stringify(ratings));
+    }
+
+    function getRatingForTeam(team) {
+      const ratings = loadRatings();
+      if (!ratings[team]) {
+        ratings[team] = baseRating;
+        saveRatings(ratings);
+      }
+      return ratings[team];
+    }
+
+    function updateRatingForTeam(team, score) {
+      const ratings = loadRatings();
+      const current = ratings[team] || baseRating;
+      const expected = 0.5;
+      const newRating = current + kFactor * (score - expected);
+      ratings[team] = Math.round(newRating);
+      saveRatings(ratings);
+    }
+
+    function recomputeTeamCount() {
+      const ratings = loadRatings();
+      const count = Object.keys(ratings).length;
+      const el = document.getElementById("teamCount");
+      if (el) el.textContent = "Teams: " + count;
+    }
+
+    function parseDriverValue(val) {
+      if (!val) return 0;
+      const n = parseInt(val[0], 10);
+      return Number.isNaN(n) ? 0 : n;
+    }
+
+    function computePerformanceScore(avgPercent, driverSpeed, driverAwareness, driverClean) {
+      let hopperScore = 0.5;
+      if (avgPercent != null) {
+        const clamped = Math.max(0, Math.min(100, avgPercent));
+        hopperScore = clamped / 100;
+      }
+
+      const s = parseDriverValue(driverSpeed);
+      const a = parseDriverValue(driverAwareness);
+      const c = parseDriverValue(driverClean);
+      const driverAvg = (s + a + c) / 3;
+      const driverScore = driverAvg ? driverAvg / 5 : 0.5;
+
+      const combined = 0.5 * hopperScore + 0.5 * driverScore;
+      return Math.max(0, Math.min(1, combined));
+    }
+
+    function escapeHtml(str) {
+      if (str == null) return "";
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    // sticky defaults (scouter name, event/district)
+    function loadSticky() {
+      return JSON.parse(localStorage.getItem(stickyKey) || "{}");
+    }
+
+    function saveSticky() {
+      const sticky = {
+        scouter: document.getElementById("matchScouter").value.trim(),
+        event: document.getElementById("matchEvent").value.trim()
+      };
+      localStorage.setItem(stickyKey, JSON.stringify(sticky));
+    }
+
+    function applyStickyToForm() {
+      const sticky = loadSticky();
+      if (sticky.scouter) {
+        document.getElementById("matchScouter").value = sticky.scouter;
+      }
+      if (sticky.event) {
+        document.getElementById("matchEvent").value = sticky.event;
+        document.getElementById("pitEvent").value = sticky.event;
+      }
+    }
+
+    function addPitRow() {
+      const team = document.getElementById("pitTeam").value.trim();
+      const event = document.getElementById("pitEvent").value.trim();
+      const maxBalls = document.getElementById("pitMaxBalls").value.trim();
+      const drivetrain = document.getElementById("pitDrivetrain").value.trim();
+      const notes = document.getElementById("pitNotes").value.trim();
+
+      if (!team || !maxBalls) {
+        alert("Team # and max balls are required for pit scouting.");
+        return;
+      }
+
+      getRatingForTeam(team);
+
+      const entry = { team, event, maxBalls, drivetrain, notes };
+
+      const existing = JSON.parse(localStorage.getItem(pitKey) || "[]");
+      existing.push(entry);
+      localStorage.setItem(pitKey, JSON.stringify(existing));
+
+      addPitRowToTable(entry);
+      recomputeTeamCount();
+
+      document.getElementById("pitForm").reset();
+      const sticky = loadSticky();
+      if (sticky.event) {
+        document.getElementById("pitEvent").value = sticky.event;
+      }
+    }
+
+    function addPitRowToTable(entry) {
+      const tbody = document.getElementById("pitTable").querySelector("tbody");
+      const tr = document.createElement("tr");
+      const rating = getRatingForTeam(entry.team);
+      tr.innerHTML = `
+        <td>${escapeHtml(entry.team)}</td>
+        <td>${escapeHtml(entry.event || "")}</td>
+        <td>${escapeHtml(entry.maxBalls)}</td>
+        <td>${escapeHtml(entry.drivetrain || "")}</td>
+        <td>${escapeHtml(entry.notes || "")}</td>
+        <td><span class="rating-pill">${escapeHtml(rating.toString())}<span>ELO</span></span></td>
+      `;
+      tbody.appendChild(tr);
+    }
+
+    function addMatchRow() {
+      const scouter = document.getElementById("matchScouter").value.trim();
+      const event = document.getElementById("matchEvent").value.trim();
+      const matchNumber = document.getElementById("matchNumber").value.trim();
+      const alliance = document.getElementById("matchAlliance").value.trim();
+      const team = document.getElementById("matchTeam").value.trim();
+      const hopperCapacityRaw = document.getElementById("hopperCapacity").value.trim();
+      const hopperPercentsRaw = document.getElementById("hopperPercents").value.trim();
+      const driverSpeed = document.getElementById("driverSpeed").value.trim();
+      const driverAwareness = document.getElementById("driverAwareness").value.trim();
+      const driverClean = document.getElementById("driverClean").value.trim();
+      const teamBehavior = document.getElementById("teamBehavior").value.trim();
+      const matchNotes = document.getElementById("matchNotes").value.trim();
+
+      if (!matchNumber || !team) {
+        alert("Match # and team # are required.");
+        return;
+      }
+
+      // save sticky defaults for next time
+      saveSticky();
+
+      const hopperCapacity = hopperCapacityRaw ? Number(hopperCapacityRaw) : null;
+
+      let percentList = [];
+      if (hopperPercentsRaw) {
+        hopperPercentsRaw
+          .split(/[, ]+/)
+          .map(p => p.trim())
+          .filter(p => p.length > 0)
+          .forEach(p => {
+            const n = Number(p);
+            if (!Number.isNaN(n)) percentList.push(n);
+          });
+      }
+
+      let avgPercent = null;
+      if (percentList.length > 0) {
+        avgPercent =
+          percentList.reduce((sum, v) => sum + v, 0) / percentList.length;
+      }
+
+      let estBalls = null;
+      if (avgPercent != null && hopperCapacity != null) {
+        estBalls = (avgPercent / 100) * hopperCapacity;
+      }
+
+      // total balls unloaded = sum of (percent/100 * capacity) over all unloads
+      let totalBalls = null;
+      if (hopperCapacity != null && percentList.length > 0) {
+        totalBalls = percentList.reduce(
+          (sum, p) => sum + (p / 100) * hopperCapacity,
+          0
+        );
+      }
+
+      // performance and rating update
+      const performanceScore = computePerformanceScore(
+        avgPercent,
+        driverSpeed,
+        driverAwareness,
+        driverClean
+      );
+      updateRatingForTeam(team, performanceScore);
+      const ratingAfter = getRatingForTeam(team);
+
+      const entry = {
+        scouter,
+        event,
+        matchNumber,
+        alliance,
+        team,
+        hopperCapacity,
+        hopperPercents: percentList,
+        avgPercent,
+        estBalls,
+        totalBalls,
+        driverSpeed,
+        driverAwareness,
+        driverClean,
+        teamBehavior,
+        matchNotes,
+        ratingAfter,
+        performanceScore
+      };
+
+      const existing = JSON.parse(localStorage.getItem(matchKey) || "[]");
+      existing.push(entry);
+      localStorage.setItem(matchKey, JSON.stringify(existing));
+
+      addMatchRowToTable(entry);
+      refreshPitRatings();
+      recomputeTeamCount();
+
+      const matchForm = document.getElementById("matchForm");
+      const savedScouter = scouter;
+      const savedEvent = event;
+      matchForm.reset();
+      document.getElementById("matchScouter").value = savedScouter;
+      document.getElementById("matchEvent").value = savedEvent;
+    }
+
+    function addMatchRowToTable(entry) {
+      const tbody = document.getElementById("matchTable").querySelector("tbody");
+      const tr = document.createElement("tr");
+
+      const avgDisplay =
+        entry.avgPercent != null ? entry.avgPercent.toFixed(1) + " %" : "";
+      const totalDisplay =
+        entry.totalBalls != null ? entry.totalBalls.toFixed(1) : "";
+      const percentDisplay = entry.hopperPercents && entry.hopperPercents.length
+        ? entry.hopperPercents.join(", ") + " %"
+        : "";
+      const ratingDisplay =
+        entry.ratingAfter != null
+          ? entry.ratingAfter
+          : getRatingForTeam(entry.team);
+
+      tr.innerHTML = `
+        <td>${escapeHtml(entry.matchNumber)}</td>
+        <td>${escapeHtml(entry.team)}</td>
+        <td><span class="rating-pill">${escapeHtml(ratingDisplay.toString())}<span>ELO</span></span></td>
+        <td>${escapeHtml(avgDisplay)}</td>
+        <td>${escapeHtml(totalDisplay)}</td>
+        <td class="extra-col">${escapeHtml(entry.scouter || "")}</td>
+        <td class="extra-col">${escapeHtml(entry.event || "")}</td>
+        <td class="extra-col">${escapeHtml(entry.alliance || "")}</td>
+        <td class="extra-col">${entry.hopperCapacity != null ? escapeHtml(entry.hopperCapacity.toString()) : ""}</td>
+        <td class="extra-col">${escapeHtml(percentDisplay)}</td>
+        <td class="extra-col">${escapeHtml(entry.driverSpeed || "")}</td>
+        <td class="extra-col">${escapeHtml(entry.driverAwareness || "")}</td>
+        <td class="extra-col">${escapeHtml(entry.driverClean || "")}</td>
+        <td class="extra-col">${escapeHtml(entry.teamBehavior || "")}</td>
+        <td class="extra-col">${escapeHtml(entry.matchNotes || "")}</td>
+      `;
+      tbody.appendChild(tr);
+    }
+
+    function refreshPitRatings() {
+      const tbody = document.getElementById("pitTable").querySelector("tbody");
+      [...tbody.querySelectorAll("tr")].forEach(tr => {
+        const teamCell = tr.querySelector("td");
+        if (!teamCell) return;
+        const team = teamCell.textContent.trim();
+        const rating = getRatingForTeam(team);
+        const ratingCell = tr.querySelector("td:last-child");
+        if (ratingCell) {
+          ratingCell.innerHTML =
+            '<span class="rating-pill">' +
+            escapeHtml(rating.toString()) +
+            '<span>ELO</span></span>';
+        }
+      });
+    }
+
+    function exportPitCsv() {
+      const data = JSON.parse(localStorage.getItem(pitKey) || "[]");
+      if (!data.length) {
+        alert("No pit data to export.");
+        return;
+      }
+      const header = ["Team", "Event", "MaxBalls", "Drivetrain", "PitNotes", "AIRating"];
+      const rows = data.map(e => [
+        e.team,
+        e.event || "",
+        e.maxBalls,
+        e.drivetrain || "",
+        e.notes || "",
+        getRatingForTeam(e.team)
+      ]);
+      downloadCsv("pit_scouting.csv", [header, ...rows]);
+    }
+
+    function exportMatchCsv() {
+      const data = JSON.parse(localStorage.getItem(matchKey) || "[]");
+      if (!data.length) {
+        alert("No match data to export.");
+        return;
+      }
+      const header = [
+        "Scouter",
+        "Event",
+        "MatchNumber",
+        "Alliance",
+        "Team",
+        "AIRatingAfterMatch",
+        "PerformanceScore0to1",
+        "HopperCapacity",
+        "HopperPercentsList",
+        "AvgUnloadPercent",
+        "TotalBallsUnloaded",
+        "EstBallsPerUnload",
+        "DriverSpeed",
+        "DriverAwareness",
+        "DriverCleanliness",
+        "TeamBehavior",
+        "MatchNotes"
+      ];
+      const rows = data.map(e => [
+        e.scouter || "",
+        e.event || "",
+        e.matchNumber,
+        e.alliance || "",
+        e.team,
+        e.ratingAfter != null ? e.ratingAfter : getRatingForTeam(e.team),
+        e.performanceScore != null ? e.performanceScore.toFixed(3) : "",
+        e.hopperCapacity != null ? e.hopperCapacity : "",
+        (e.hopperPercents || []).join(" "),
+        e.avgPercent != null ? e.avgPercent.toFixed(2) : "",
+        e.totalBalls != null ? e.totalBalls.toFixed(2) : "",
+        e.estBalls != null ? e.estBalls.toFixed(2) : "",
+        e.driverSpeed || "",
+        e.driverAwareness || "",
+        e.driverClean || "",
+        (e.teamBehavior || "").replace(/\r?\n/g, " "),
+        (e.matchNotes || "").replace(/\r?\n/g, " ")
+      ]);
+      downloadCsv("match_scouting.csv", [header, ...rows]);
+    }
+
+    function downloadCsv(filename, rows) {
+      const process = value => {
+        if (value == null) return "";
+        const str = String(value);
+        if (/[",\n]/.test(str)) {
+          return '"' + str.replace(/"/g, '""') + '"';
+        }
+        return str;
+      };
+      const csvContent = rows.map(r => r.map(process).join(",")).join("\n");
+      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.setAttribute("href", url);
+      link.setAttribute("download", filename);
+      link.style.display = "none";
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    }
+
+    function clearAllData() {
+      if (!confirm("Clear ALL pit, match, rating, and sticky data on this device?")) return;
+      localStorage.removeItem(pitKey);
+      localStorage.removeItem(matchKey);
+      localStorage.removeItem(ratingKey);
+      localStorage.removeItem(stickyKey);
+      document.querySelector("#pitTable tbody").innerHTML = "";
+      document.querySelector("#matchTable tbody").innerHTML = "";
+      recomputeTeamCount();
+    }
+
+    function applyExtraToggle() {
+      const checked = document.getElementById("toggleExtra").checked;
+      const table = document.getElementById("matchTable");
+      if (!checked) {
+        table.classList.add("extra-hidden");
+      } else {
+        table.classList.remove("extra-hidden");
+      }
+    }
+
+    function loadData() {
+      const pit = JSON.parse(localStorage.getItem(pitKey) || "[]");
+      const match = JSON.parse(localStorage.getItem(matchKey) || "[]");
+
+      pit.forEach(addPitRowToTable);
+      match.forEach(addMatchRowToTable);
+
+      applyStickyToForm();
+      recomputeTeamCount();
+      applyExtraToggle();
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      loadData();
+      document.getElementById("toggleExtra").addEventListener("change", applyExtraToggle);
+      document.getElementById("matchScouter").addEventListener("change", saveSticky);
+      document.getElementById("matchEvent").addEventListener("change", saveSticky);
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta name="theme-color" content="#0a0c10" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Scout Gen" />
+<link rel="manifest" href="manifest.json" />
+<title>QR Scout Generator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;600;700&family=Share+Tech+Mono&family=Exo+2:wght@300;400;500;600&display=swap" rel="stylesheet" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0a0c10;--surface:#0f1117;--surface2:#161b24;--surface3:#1e2535;
+  --border:#2a3347;--border-bright:#3d5a8a;
+  --accent:#00d4ff;--accent2:#ff6b35;--accent3:#39ff14;
+  --text:#e8edf5;--text-dim:#7a8ba8;--text-faint:#3d4f6b;
+  --danger:#ff3b5c;
+  --fd:'Rajdhani',sans-serif;--fm:'Share Tech Mono',monospace;--fb:'Exo 2',sans-serif;
+}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:var(--fb);font-size:16px;-webkit-font-smoothing:antialiased}
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-track{background:var(--bg)}::-webkit-scrollbar-thumb{background:var(--border-bright)}
+::selection{background:rgba(0,212,255,.2);color:var(--accent)}
+
+/* Toast */
+.toast{position:fixed;top:74px;left:50%;transform:translateX(-50%);z-index:999;font-family:var(--fm);font-size:12px;padding:8px 18px;border-radius:4px;border:1px solid;white-space:nowrap;animation:tin .2s ease,tout .3s ease 2.3s forwards;pointer-events:none}
+.tok{background:rgba(57,255,20,.1);border-color:var(--accent3);color:var(--accent3)}
+.twarn{background:rgba(255,107,53,.1);border-color:var(--accent2);color:var(--accent2)}
+.terr{background:rgba(255,59,92,.1);border-color:var(--danger);color:var(--danger)}
+@keyframes tin{from{opacity:0;transform:translateX(-50%) translateY(-6px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
+@keyframes tout{to{opacity:0}}
+
+/* Header */
+.app{min-height:100vh;display:flex;flex-direction:column;position:relative}
+.app::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse 60% 40% at 20% 0%,rgba(0,212,255,.04) 0%,transparent 70%),radial-gradient(ellipse 40% 30% at 80% 100%,rgba(255,107,53,.04) 0%,transparent 70%);pointer-events:none;z-index:0}
+header{position:sticky;top:0;z-index:100;background:rgba(10,12,16,.96);backdrop-filter:blur(12px);border-bottom:1px solid var(--border)}
+.hi{max-width:600px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:12px}
+.hbadge{font-family:var(--fm);font-size:11px;color:var(--bg);background:var(--accent);padding:4px 8px;border-radius:3px;letter-spacing:1px;font-weight:700;flex-shrink:0}
+.htitle{flex:1}
+.htitle h1{font-family:var(--fd);font-size:20px;font-weight:700;letter-spacing:1px;line-height:1}
+.htitle span{font-family:var(--fm);font-size:9px;color:var(--text-dim);letter-spacing:1.5px}
+.hright{display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+.hcount{font-family:var(--fm);font-size:18px;color:var(--accent);line-height:1}
+.hclbl{font-family:var(--fm);font-size:8px;color:var(--text-faint);letter-spacing:1px}
+
+/* Tab bar */
+.tabs{display:flex;border-top:1px solid var(--border);max-width:600px;margin:0 auto;width:100%}
+.tab{flex:1;padding:9px;font-family:var(--fm);font-size:11px;letter-spacing:1.5px;color:var(--text-dim);background:transparent;border:none;cursor:pointer;transition:all .15s;position:relative;display:flex;align-items:center;justify-content:center;gap:5px}
+.tab.on{color:var(--accent);background:rgba(0,212,255,.04)}
+.tab.on::after{content:'';position:absolute;bottom:0;left:20%;right:20%;height:2px;background:var(--accent)}
+.tbadge{font-family:var(--fm);font-size:9px;padding:1px 5px;background:var(--accent);color:var(--bg);border-radius:8px;line-height:1.4}
+
+main{flex:1;max-width:600px;width:100%;margin:0 auto;padding:14px;display:flex;flex-direction:column;gap:14px;position:relative;z-index:1}
+
+/* Panel */
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:18px;position:relative;overflow:hidden}
+.panel::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--border-bright),transparent)}
+.plabel{font-family:var(--fm);font-size:10px;letter-spacing:2px;color:var(--accent);margin-bottom:16px;display:flex;align-items:center;gap:8px}
+.plabel::before{content:'';display:inline-block;width:16px;height:1px;background:var(--accent)}
+.ssep{font-family:var(--fm);font-size:9px;letter-spacing:2px;color:var(--text-faint);margin:14px 0 10px}
+
+/* Form */
+.fg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.f{display:flex;flex-direction:column;gap:5px}
+.f.full{grid-column:1/-1}
+.f>label{font-family:var(--fm);font-size:10px;letter-spacing:1px;color:var(--text-dim)}
+.ferr{font-family:var(--fm);font-size:10px;color:var(--danger);display:none}
+.f.err .ferr{display:block}
+input,textarea{background:var(--surface2);border:1px solid var(--border);border-radius:4px;color:var(--text);font-family:var(--fm);font-size:15px;padding:9px 11px;width:100%;transition:border-color .15s,background .15s;-webkit-appearance:none;appearance:none}
+input:focus,textarea:focus{outline:none;border-color:var(--accent);background:var(--surface3);box-shadow:0 0 0 2px rgba(0,212,255,.1)}
+.f.err input,.f.err textarea{border-color:var(--danger)}
+input[type=number]{-moz-appearance:textfield}
+input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none}
+textarea{resize:vertical;min-height:70px;font-size:14px}
+.tg{display:flex;flex-wrap:wrap;gap:5px}
+.tb{font-family:var(--fm);font-size:10px;letter-spacing:1px;padding:5px 9px;border:1px solid var(--border);background:var(--surface2);color:var(--text-dim);border-radius:3px;cursor:pointer;transition:all .15s}
+.tb:hover{border-color:var(--border-bright);color:var(--text)}
+.tb.on{border-color:var(--accent);background:rgba(0,212,255,.1);color:var(--accent)}
+.ar{display:flex;gap:10px;margin-top:16px}
+
+/* Buttons */
+.btn{font-family:var(--fd);font-size:13px;font-weight:600;letter-spacing:1.5px;padding:11px 18px;border-radius:4px;border:1px solid transparent;cursor:pointer;transition:all .15s;display:flex;align-items:center;justify-content:center;gap:7px}
+.bp{background:var(--accent);color:var(--bg);border-color:var(--accent);flex:1}
+.bp:hover{background:#33dcff;box-shadow:0 0 18px rgba(0,212,255,.3)}
+.bp:active{transform:scale(.98)}
+.bg{background:transparent;color:var(--text-dim);border-color:var(--border)}
+.bg:hover{border-color:var(--border-bright);color:var(--text)}
+.bo{background:var(--accent2);color:var(--bg);border-color:var(--accent2)}
+.bo:hover{background:#ff8555;box-shadow:0 0 18px rgba(255,107,53,.3)}
+.bd{background:transparent;color:var(--danger);border-color:rgba(255,59,92,.3)}
+.bd:hover{background:rgba(255,59,92,.08)}
+.bsm{padding:7px 12px;font-size:11px}
+
+/* Batch status bar */
+.batchbar{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--surface2);border:1px solid var(--border);border-radius:6px;margin-bottom:4px}
+.binfo{display:flex;align-items:center;gap:14px}
+.bstat{display:flex;flex-direction:column;gap:1px}
+.bnum{font-family:var(--fm);font-size:18px;color:var(--accent);line-height:1}
+.blbl{font-family:var(--fm);font-size:8px;color:var(--text-faint);letter-spacing:1px}
+.bprog{flex:1;margin:0 14px}
+.bprog-track{height:4px;background:var(--surface3);border-radius:2px;overflow:hidden}
+.bprog-fill{height:100%;background:var(--accent);border-radius:2px;transition:width .3s ease}
+.bprog-lbl{font-family:var(--fm);font-size:9px;color:var(--text-faint);margin-top:3px;text-align:right}
+
+/* QR batch warning */
+.batchfull{background:rgba(255,107,53,.08);border:1px solid rgba(255,107,53,.35);border-radius:6px;padding:12px 14px;display:flex;align-items:flex-start;gap:10px}
+.batchfull-icon{font-size:20px;color:var(--accent2);flex-shrink:0;line-height:1;margin-top:1px}
+.batchfull-text{flex:1}
+.batchfull-title{font-family:var(--fd);font-size:14px;font-weight:700;color:var(--accent2);letter-spacing:.5px}
+.batchfull-sub{font-family:var(--fm);font-size:10px;color:var(--text-dim);margin-top:3px}
+
+/* Saved matches list */
+.mlist{display:flex;flex-direction:column;gap:6px}
+.mitem{display:flex;align-items:center;gap:10px;padding:9px 12px;background:var(--surface2);border:1px solid var(--border);border-radius:5px;animation:min .15s ease}
+@keyframes min{from{opacity:0;transform:translateX(-6px)}to{opacity:1;transform:translateX(0)}}
+.mbatch{font-family:var(--fm);font-size:9px;padding:2px 6px;border-radius:2px;background:rgba(0,212,255,.1);color:var(--accent);letter-spacing:1px;flex-shrink:0}
+.mbatch.b1{background:rgba(0,212,255,.1);color:var(--accent)}
+.mbatch.b2{background:rgba(255,107,53,.1);color:var(--accent2)}
+.mbatch.b3{background:rgba(57,255,20,.1);color:var(--accent3)}
+.mdetails{flex:1;min-width:0}
+.mrow1{display:flex;align-items:center;gap:8px}
+.mm{font-family:var(--fm);font-size:13px;color:var(--accent)}
+.mt{font-family:var(--fm);font-size:13px;color:var(--accent2)}
+.mrow2{font-family:var(--fm);font-size:10px;color:var(--text-faint);margin-top:2px}
+.mrow2 span{color:var(--text-dim)}
+.mdel{background:none;border:none;color:var(--text-faint);font-size:16px;cursor:pointer;padding:0 2px;transition:color .1s;flex-shrink:0}
+.mdel:hover{color:var(--danger)}
+
+/* Export / QR scan view */
+.export-view{}
+.qr-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.qr-navbtn{font-family:var(--fm);font-size:20px;width:42px;height:42px;display:flex;align-items:center;justify-content:center;background:var(--surface2);border:1px solid var(--border);border-radius:5px;cursor:pointer;color:var(--text-dim);transition:all .15s;flex-shrink:0}
+.qr-navbtn:hover:not(:disabled){border-color:var(--border-bright);color:var(--text)}
+.qr-navbtn:disabled{opacity:.3;cursor:default}
+.qr-navinfo{text-align:center;flex:1}
+.qr-navtitle{font-family:var(--fd);font-size:18px;font-weight:700;color:var(--text);letter-spacing:.5px}
+.qr-navsub{font-family:var(--fm);font-size:10px;color:var(--text-dim);margin-top:2px}
+.qr-dots{display:flex;gap:6px;justify-content:center;margin-bottom:16px}
+.qdot{width:8px;height:8px;border-radius:50%;background:var(--border);transition:all .2s;cursor:pointer}
+.qdot.on{background:var(--accent);box-shadow:0 0 6px var(--accent)}
+.qrwrap{display:flex;flex-direction:column;align-items:center}
+.qrframe{background:#e8edf5;border-radius:8px;padding:14px;display:inline-block;position:relative}
+.qrframe canvas,.qrframe img{display:block !important}
+.qrcorners{position:absolute;inset:-4px;pointer-events:none}
+.qc{position:absolute;width:18px;height:18px}
+.qc.tl{top:0;left:0;border-top:2px solid var(--accent);border-left:2px solid var(--accent)}
+.qc.tr{top:0;right:0;border-top:2px solid var(--accent);border-right:2px solid var(--accent)}
+.qc.bl{bottom:0;left:0;border-bottom:2px solid var(--accent);border-left:2px solid var(--accent)}
+.qc.br{bottom:0;right:0;border-bottom:2px solid var(--accent);border-right:2px solid var(--accent)}
+.qrhint{font-family:var(--fm);font-size:10px;color:var(--text-faint);text-align:center;margin-top:12px}
+.qr-matches-list{margin-top:14px;padding:10px 12px;background:var(--surface2);border:1px solid var(--border);border-radius:5px}
+.qrml-title{font-family:var(--fm);font-size:9px;letter-spacing:1.5px;color:var(--text-faint);margin-bottom:8px}
+.qrml-items{display:flex;flex-wrap:wrap;gap:5px}
+.qrml-item{font-family:var(--fm);font-size:10px;padding:3px 8px;border-radius:3px;background:rgba(0,212,255,.08);border:1px solid rgba(0,212,255,.2);color:var(--accent2)}
+
+.export-actions{display:flex;gap:10px;margin-top:14px}
+
+/* Empty state */
+.ep{text-align:center;padding:36px 20px;border-style:dashed}
+.ei{font-size:44px;color:var(--text-faint);margin-bottom:14px}
+.ep p{font-size:14px;color:var(--text-faint);line-height:1.8}
+.ep strong{color:var(--accent);font-family:var(--fm)}
+
+.hidden{display:none !important}
+@media(max-width:400px){.tb{font-size:9px;padding:4px 7px}.htitle h1{font-size:18px}}
+</style>
+</head>
+<body>
+<div id="toastarea"></div>
+<div class="app">
+  <header>
+    <div class="hi">
+      <div class="hbadge">GEN</div>
+      <div class="htitle"><h1>QR Scout</h1><span>MATCH DATA ENCODER</span></div>
+      <div class="hright">
+        <span class="hcount" id="hcount">0</span>
+        <span class="hclbl">MATCHES</span>
+      </div>
+    </div>
+    <div class="tabs">
+      <button class="tab on" id="tab-entry" onclick="showTab('entry')">+ ENTRY</button>
+      <button class="tab" id="tab-saved" onclick="showTab('saved')">≡ SAVED <span class="tbadge hidden" id="saved-badge">0</span></button>
+      <button class="tab" id="tab-export" onclick="showTab('export')">⬡ EXPORT <span class="tbadge hidden" id="export-badge">0</span></button>
+    </div>
+  </header>
+
+  <main>
+
+    <!-- ===== ENTRY TAB ===== -->
+    <div id="view-entry">
+
+      <!-- Batch progress bar -->
+      <div id="batchbar" class="batchbar hidden">
+        <div class="binfo">
+          <div class="bstat"><span class="bnum" id="b-matches">0</span><span class="blbl">MATCHES</span></div>
+          <div class="bstat"><span class="bnum" id="b-qrs">1</span><span class="blbl">QR CODES</span></div>
+        </div>
+        <div class="bprog">
+          <div class="bprog-track"><div class="bprog-fill" id="bprog-fill" style="width:0%"></div></div>
+          <div class="bprog-lbl" id="bprog-lbl">0 / ~2900 bytes</div>
+        </div>
+      </div>
+
+      <!-- QR full warning -->
+      <div id="batchfull-warn" class="batchfull hidden">
+        <div class="batchfull-icon">⚠</div>
+        <div class="batchfull-text">
+          <div class="batchfull-title">QR CODE FULL</div>
+          <div class="batchfull-sub" id="batchfull-sub">Next match will start QR code #2</div>
+        </div>
+      </div>
+
+      <!-- Entry form -->
+      <section class="panel">
+        <div class="plabel">MATCH DATA INPUT</div>
+        <div class="fg">
+          <div class="f" id="ff-match"><label>MATCH #</label><input type="number" id="match" min="1" placeholder="42" /><span class="ferr">Required</span></div>
+          <div class="f" id="ff-team"><label>TEAM #</label><input type="number" id="team" min="1" placeholder="254" /><span class="ferr">Required</span></div>
+        </div>
+        <div class="ssep">SCORING</div>
+        <div class="fg">
+          <div class="f" id="ff-auto"><label>AUTO SCORE</label><input type="number" id="auto" min="0" placeholder="0" /><span class="ferr">Required</span></div>
+          <div class="f" id="ff-teleop"><label>TELEOP SCORE</label><input type="number" id="teleop" min="0" placeholder="0" /><span class="ferr">Required</span></div>
+        </div>
+        <div class="f full" style="margin-top:14px">
+          <label style="font-family:var(--fm);font-size:10px;letter-spacing:1px;color:var(--text-dim);margin-bottom:7px;display:block">ENDGAME RESULT</label>
+          <div class="tg" id="eg">
+            <button class="tb on" data-v="none">NONE</button>
+            <button class="tb" data-v="park">PARK</button>
+            <button class="tb" data-v="low_climb">LOW CLIMB</button>
+            <button class="tb" data-v="high_climb">HIGH CLIMB</button>
+            <button class="tb" data-v="harmony">HARMONY</button>
+          </div>
+        </div>
+        <div class="ssep">PERFORMANCE</div>
+        <div class="fg">
+          <div class="f" id="ff-cycles"><label>CYCLE COUNT</label><input type="number" id="cycles" min="0" placeholder="0" /><span class="ferr">Required</span></div>
+          <div class="f" id="ff-cycletime"><label>AVG CYCLE TIME (s)</label><input type="number" id="cycleTime" min="0" step="0.1" placeholder="0.0" /><span class="ferr">Required</span></div>
+          <div class="f" id="ff-fouls"><label>FOULS</label><input type="number" id="fouls" min="0" placeholder="0" /><span class="ferr">Required</span></div>
+        </div>
+        <div class="f full" style="margin-top:14px">
+          <label style="font-family:var(--fm);font-size:10px;letter-spacing:1px;color:var(--text-dim);margin-bottom:7px;display:block">NOTES (OPTIONAL)</label>
+          <textarea id="notes" placeholder="Observations, defense, breakdowns..." rows="2"></textarea>
+        </div>
+        <div class="ar">
+          <button class="btn bg" onclick="clearForm()">CLEAR</button>
+          <button class="btn bp" onclick="saveMatch()">+ SAVE MATCH</button>
+        </div>
+      </section>
+    </div>
+
+    <!-- ===== SAVED TAB ===== -->
+    <div id="view-saved" class="hidden">
+      <div id="saved-empty" class="panel ep">
+        <div class="ei">⬡</div>
+        <p>No matches saved yet.<br/><strong>Go to ENTRY</strong> to add matches.</p>
+      </div>
+      <div id="saved-content" class="hidden">
+        <section class="panel">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+            <div class="plabel" style="margin-bottom:0">SAVED MATCHES</div>
+            <button class="btn bd bsm" onclick="clearAll()">✕ CLEAR ALL</button>
+          </div>
+          <div id="mlist" class="mlist"></div>
+        </section>
+      </div>
+    </div>
+
+    <!-- ===== EXPORT TAB ===== -->
+    <div id="view-export" class="hidden">
+      <div id="export-empty" class="panel ep">
+        <div class="ei">⬡</div>
+        <p>No matches to export yet.<br/><strong>Save some matches</strong> first.</p>
+      </div>
+      <div id="export-content" class="hidden">
+        <section class="panel export-view">
+          <div class="plabel">SCAN ALL QR CODES</div>
+
+          <!-- QR navigator -->
+          <div class="qr-nav">
+            <button class="qr-navbtn" id="prev-btn" onclick="prevQR()" disabled>‹</button>
+            <div class="qr-navinfo">
+              <div class="qr-navtitle" id="qr-nav-title">QR CODE 1 / 1</div>
+              <div class="qr-navsub" id="qr-nav-sub">0 matches in this code</div>
+            </div>
+            <button class="qr-navbtn" id="next-btn" onclick="nextQR()">›</button>
+          </div>
+
+          <!-- Dot indicators -->
+          <div class="qr-dots" id="qr-dots"></div>
+
+          <!-- QR code display -->
+          <div class="qrwrap">
+            <div style="position:relative;display:inline-block">
+              <div class="qrframe" id="qr-display"></div>
+              <div class="qrcorners">
+                <div class="qc tl"></div><div class="qc tr"></div>
+                <div class="qc bl"></div><div class="qc br"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Matches in this QR -->
+          <div class="qr-matches-list" id="qr-matches-list">
+            <div class="qrml-title">MATCHES IN THIS CODE</div>
+            <div class="qrml-items" id="qrml-items"></div>
+          </div>
+
+          <div class="qrhint" id="qrhint">Scan each QR code with the Reader app · swipe or tap arrows to advance</div>
+
+          <div class="export-actions">
+            <button class="btn bg" style="flex:1" onclick="regenerateExport()">↺ REGENERATE</button>
+          </div>
+        </section>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+// ─── Constants ───────────────────────────────────────────────────────────────
+const MAX_QR_BYTES = 2400; // safe limit for reliable phone scanning (< 2953 max)
+const BATCH_COLORS = ['b1','b2','b3','b1','b2','b3']; // cycle colors for batches
+
+// ─── State ───────────────────────────────────────────────────────────────────
+let matches = [];     // all saved match objects
+let batches = [];     // array of arrays — each sub-array is one QR code's matches
+let currentQR = 0;    // which QR code we're viewing in export
+let eg = 'none';
+
+// ─── Persistence ─────────────────────────────────────────────────────────────
+function loadState() {
+  try { matches = JSON.parse(localStorage.getItem('scout_matches') || '[]'); } catch { matches = []; }
+  rebuildBatches();
+}
+function saveState() {
+  localStorage.setItem('scout_matches', JSON.stringify(matches));
+}
+
+// ─── Batch builder ───────────────────────────────────────────────────────────
+// Greedy packing: keep adding matches to current QR until it would exceed MAX_QR_BYTES,
+// then start a new one.
+function rebuildBatches() {
+  batches = [];
+  if (matches.length === 0) { updateUI(); return; }
+
+  let current = [];
+  for (const m of matches) {
+    const candidate = [...current, m];
+    const encoded = JSON.stringify(candidate);
+    if (encoded.length > MAX_QR_BYTES && current.length > 0) {
+      batches.push(current);
+      current = [m];
+    } else {
+      current = candidate;
+    }
+  }
+  if (current.length > 0) batches.push(current);
+
+  updateUI();
+}
+
+function currentBatchSize() {
+  if (batches.length === 0) return 0;
+  return JSON.stringify(batches[batches.length - 1]).length;
+}
+
+function isCurrentBatchFull(newEntry) {
+  const last = batches.length > 0 ? batches[batches.length - 1] : [];
+  const candidate = [...last, newEntry];
+  return JSON.stringify(candidate).length > MAX_QR_BYTES;
+}
+
+// ─── UI updater ──────────────────────────────────────────────────────────────
+function updateUI() {
+  // Header count
+  document.getElementById('hcount').textContent = matches.length;
+
+  // Tab badges
+  const sb = document.getElementById('saved-badge');
+  const eb = document.getElementById('export-badge');
+  if (matches.length > 0) { sb.textContent = matches.length; sb.classList.remove('hidden'); }
+  else sb.classList.add('hidden');
+
+  const numQRs = batches.length;
+  if (numQRs > 0) { eb.textContent = numQRs + ' QR'; eb.classList.remove('hidden'); }
+  else eb.classList.add('hidden');
+
+  // Batch progress bar
+  const bar = document.getElementById('batchbar');
+  if (matches.length > 0) {
+    bar.classList.remove('hidden');
+    document.getElementById('b-matches').textContent = matches.length;
+    document.getElementById('b-qrs').textContent = numQRs;
+    const lastSize = batches.length > 0 ? JSON.stringify(batches[batches.length-1]).length : 0;
+    const pct = Math.min(100, Math.round((lastSize / MAX_QR_BYTES) * 100));
+    document.getElementById('bprog-fill').style.width = pct + '%';
+    document.getElementById('bprog-lbl').textContent = `QR ${numQRs}: ${lastSize} / ${MAX_QR_BYTES} bytes (${pct}%)`;
+  } else {
+    bar.classList.add('hidden');
+  }
+
+  // Batch full warning
+  const warn = document.getElementById('batchfull-warn');
+  if (batches.length > 0) {
+    const lastSize = JSON.stringify(batches[batches.length-1]).length;
+    const remaining = MAX_QR_BYTES - lastSize;
+    // Show warning if < 200 bytes remaining
+    if (remaining < 200) {
+      warn.classList.remove('hidden');
+      document.getElementById('batchfull-sub').textContent =
+        `Next match will start QR code #${batches.length + 1}`;
+    } else {
+      warn.classList.add('hidden');
+    }
+  } else {
+    warn.classList.add('hidden');
+  }
+
+  renderSavedList();
+}
+
+// ─── Saved list renderer ─────────────────────────────────────────────────────
+function renderSavedList() {
+  const empty = document.getElementById('saved-empty');
+  const content = document.getElementById('saved-content');
+  if (matches.length === 0) {
+    empty.classList.remove('hidden');
+    content.classList.add('hidden');
+    return;
+  }
+  empty.classList.add('hidden');
+  content.classList.remove('hidden');
+
+  // Build a map: match index → batch number
+  const batchOf = {};
+  batches.forEach((batch, bi) => {
+    batch.forEach(m => {
+      const key = m.match + '_' + m.team;
+      batchOf[key] = bi + 1;
+    });
+  });
+
+  const list = document.getElementById('mlist');
+  list.innerHTML = matches.map((m, i) => {
+    const key = m.match + '_' + m.team;
+    const bn = batchOf[key] || 1;
+    const bc = BATCH_COLORS[(bn - 1) % BATCH_COLORS.length];
+    const eg = (m.endgame || 'none').replace('_', ' ');
+    return `<div class="mitem">
+      <span class="mbatch ${bc}">QR${bn}</span>
+      <div class="mdetails">
+        <div class="mrow1"><span class="mm">M${m.match}</span><span class="mt">T${m.team}</span></div>
+        <div class="mrow2">AUTO <span>${m.auto}</span> · TEL <span>${m.teleop}</span> · <span>${eg}</span> · CYC <span>${m.cycles}</span> · <span>${(m.cycleTime||0).toFixed(1)}s</span></div>
+      </div>
+      <button class="mdel" onclick="deleteMatch(${i})" title="Delete">×</button>
+    </div>`;
+  }).join('');
+}
+
+// ─── Export QR renderer ──────────────────────────────────────────────────────
+function renderExportTab() {
+  const empty = document.getElementById('export-empty');
+  const content = document.getElementById('export-content');
+  if (batches.length === 0) {
+    empty.classList.remove('hidden');
+    content.classList.add('hidden');
+    return;
+  }
+  empty.classList.add('hidden');
+  content.classList.remove('hidden');
+
+  // Clamp currentQR
+  if (currentQR >= batches.length) currentQR = batches.length - 1;
+  if (currentQR < 0) currentQR = 0;
+
+  // Nav info
+  document.getElementById('qr-nav-title').textContent = `QR CODE ${currentQR + 1} / ${batches.length}`;
+  document.getElementById('qr-nav-sub').textContent = `${batches[currentQR].length} match${batches[currentQR].length !== 1 ? 'es' : ''} · ${JSON.stringify(batches[currentQR]).length} bytes`;
+
+  // Dots
+  const dots = document.getElementById('qr-dots');
+  dots.innerHTML = batches.map((_, i) =>
+    `<div class="qdot${i === currentQR ? ' on' : ''}" onclick="goToQR(${i})"></div>`
+  ).join('');
+
+  // Prev/next buttons
+  document.getElementById('prev-btn').disabled = currentQR === 0;
+  document.getElementById('next-btn').disabled = currentQR === batches.length - 1;
+
+  // Generate QR code
+  const display = document.getElementById('qr-display');
+  display.innerHTML = '';
+  const batchData = batches[currentQR];
+  // Encode with batch metadata so reader knows which batch this is
+  const payload = JSON.stringify({ b: currentQR + 1, t: batches.length, d: batchData });
+  new QRCode(display, {
+    text: payload,
+    width: 240,
+    height: 240,
+    colorDark: '#0a0c10',
+    colorLight: '#e8edf5',
+    correctLevel: QRCode.CorrectLevel.M
+  });
+
+  // Matches list for this QR
+  const items = document.getElementById('qrml-items');
+  items.innerHTML = batches[currentQR].map(m =>
+    `<span class="qrml-item">M${m.match}·T${m.team}</span>`
+  ).join('');
+
+  // Hint
+  if (batches.length > 1) {
+    document.getElementById('qrhint').textContent =
+      `${batches.length} QR codes total — scan each one with the Reader app`;
+  } else {
+    document.getElementById('qrhint').textContent = 'Show this to the Reader app to scan';
+  }
+}
+
+// ─── Tab navigation ──────────────────────────────────────────────────────────
+function showTab(t) {
+  ['entry','saved','export'].forEach(id => {
+    document.getElementById('view-' + id).classList.toggle('hidden', id !== t);
+    document.getElementById('tab-' + id).classList.toggle('on', id === t);
+  });
+  if (t === 'export') renderExportTab();
+  if (t === 'saved') renderSavedList();
+}
+
+// ─── QR navigation ───────────────────────────────────────────────────────────
+function prevQR() { if (currentQR > 0) { currentQR--; renderExportTab(); } }
+function nextQR() { if (currentQR < batches.length - 1) { currentQR++; renderExportTab(); } }
+function goToQR(i) { currentQR = i; renderExportTab(); }
+function regenerateExport() { currentQR = 0; renderExportTab(); toast('QR codes regenerated', 'ok'); }
+
+// ─── Form ─────────────────────────────────────────────────────────────────────
+document.getElementById('eg').addEventListener('click', e => {
+  const b = e.target.closest('.tb');
+  if (!b) return;
+  document.querySelectorAll('.tb').forEach(x => x.classList.remove('on'));
+  b.classList.add('on');
+  eg = b.dataset.v;
+});
+
+const fieldMap = {match:'ff-match',team:'ff-team',auto:'ff-auto',teleop:'ff-teleop',cycles:'ff-cycles',cycleTime:'ff-cycletime',fouls:'ff-fouls'};
+Object.keys(fieldMap).forEach(id => {
+  const el = document.getElementById(id);
+  if (el) el.addEventListener('input', () => document.getElementById(fieldMap[id])?.classList.remove('err'));
+});
+
+function validate() {
+  let ok = true;
+  Object.entries(fieldMap).forEach(([id, fid]) => {
+    const v = document.getElementById(id)?.value ?? '';
+    if (v === '') { document.getElementById(fid)?.classList.add('err'); ok = false; }
+    else document.getElementById(fid)?.classList.remove('err');
+  });
+  return ok;
+}
+
+function saveMatch() {
+  if (!validate()) return;
+
+  const data = {
+    match:     parseInt(document.getElementById('match').value),
+    team:      parseInt(document.getElementById('team').value),
+    auto:      parseInt(document.getElementById('auto').value),
+    teleop:    parseInt(document.getElementById('teleop').value),
+    endgame:   eg,
+    cycles:    parseInt(document.getElementById('cycles').value),
+    cycleTime: parseFloat(document.getElementById('cycleTime').value),
+    fouls:     parseInt(document.getElementById('fouls').value),
+  };
+  const notes = document.getElementById('notes').value.trim();
+  if (notes) data.notes = notes;
+
+  // Check duplicate
+  if (matches.some(m => m.match === data.match && m.team === data.team)) {
+    toast(`Duplicate: Match ${data.match} Team ${data.team} already saved`, 'err');
+    return;
+  }
+
+  // Check if this will overflow current batch → notify user
+  const willStartNew = isCurrentBatchFull(data) && matches.length > 0;
+
+  matches.push(data);
+  saveState();
+  rebuildBatches();
+
+  clearForm();
+
+  if (willStartNew) {
+    toast(`Match saved — started QR code #${batches.length}`, 'warn');
+  } else {
+    toast(`✓ Match ${data.match} · Team ${data.team} saved`, 'ok');
+  }
+}
+
+function clearForm() {
+  ['match','team','auto','teleop','cycles','cycleTime','fouls','notes'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+  document.querySelectorAll('.tb').forEach(b => b.classList.remove('on'));
+  document.querySelector('[data-v="none"]').classList.add('on');
+  eg = 'none';
+  Object.values(fieldMap).forEach(fid => document.getElementById(fid)?.classList.remove('err'));
+}
+
+function deleteMatch(i) {
+  const m = matches[i];
+  matches.splice(i, 1);
+  saveState();
+  rebuildBatches();
+  toast(`Deleted M${m.match} T${m.team}`, 'warn');
+}
+
+function clearAll() {
+  if (!confirm('Clear all saved match data?')) return;
+  matches = [];
+  saveState();
+  rebuildBatches();
+  toast('All data cleared', 'warn');
+}
+
+// ─── Toast ────────────────────────────────────────────────────────────────────
+function toast(msg, type='ok') {
+  const el = document.createElement('div');
+  el.className = `toast t${type}`;
+  el.textContent = msg;
+  document.getElementById('toastarea').appendChild(el);
+  setTimeout(() => el.remove(), 2800);
+}
+
+// ─── Touch swipe on export QR ─────────────────────────────────────────────────
+let touchStartX = 0;
+document.addEventListener('touchstart', e => { touchStartX = e.touches[0].clientX; }, {passive:true});
+document.addEventListener('touchend', e => {
+  if (document.getElementById('view-export').classList.contains('hidden')) return;
+  const dx = e.changedTouches[0].clientX - touchStartX;
+  if (Math.abs(dx) > 50) {
+    if (dx < 0) nextQR(); else prevQR();
+  }
+}, {passive:true});
+
+// ─── Init ────────────────────────────────────────────────────────────────────
+loadState();
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
