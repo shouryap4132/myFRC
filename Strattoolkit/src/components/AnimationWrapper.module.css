@@ -1,0 +1,18 @@
+.fadeInUpSwipe {
+    opacity: 0;
+    transform: translateY(50px) rotate(5deg);
+    transition: opacity 0.8s ease-out, transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+    will-change: opacity, transform;
+}
+
+.rollInLeft {
+    opacity: 0;
+    transform: translateX(-100px) rotate(-180deg);
+    transition: opacity 1s ease-out, transform 1s cubic-bezier(0.2, 0.8, 0.2, 1);
+    will-change: opacity, transform;
+}
+
+.visible {
+    opacity: 1;
+    transform: translate(0, 0) rotate(0deg);
+}

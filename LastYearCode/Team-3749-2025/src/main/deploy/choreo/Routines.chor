@@ -1,0 +1,78 @@
+{
+ "name":"Routines",
+ "version":1,
+ "type":"Swerve",
+ "variables":{
+  "expressions":{},
+  "poses":{}
+ },
+ "config":{
+  "frontLeft":{
+   "x":{
+    "exp":"10.25 in",
+    "val":0.26034999999999997
+   },
+   "y":{
+    "exp":"13.25 in",
+    "val":0.33654999999999996
+   }
+  },
+  "backLeft":{
+   "x":{
+    "exp":"-10.25 in",
+    "val":-0.26034999999999997
+   },
+   "y":{
+    "exp":"13.25 in",
+    "val":0.33654999999999996
+   }
+  },
+  "mass":{
+   "exp":"135 lbs",
+   "val":61.23496995
+  },
+  "inertia":{
+   "exp":"4.57 kg m ^ 2",
+   "val":4.57
+  },
+  "gearing":{
+   "exp":"6.75",
+   "val":6.75
+  },
+  "radius":{
+   "exp":"2 in",
+   "val":0.0508
+  },
+  "vmax":{
+   "exp":"610 (rad / s)",
+   "val":610.0
+  },
+  "tmax":{
+   "exp":"0.35 N * m",
+   "val":0.35
+  },
+  "cof":{
+   "exp":"1.4",
+   "val":1.4
+  },
+  "bumper":{
+   "front":{
+    "exp":"15 in",
+    "val":0.381
+   },
+   "side":{
+    "exp":"18 in",
+    "val":0.4572
+   },
+   "back":{
+    "exp":"15 in",
+    "val":0.381
+   }
+  },
+  "differentialTrackWidth":{
+   "exp":"22 in",
+   "val":0.5588
+  }
+ },
+ "generationFeatures":[]
+}
